@@ -1,0 +1,249 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitives
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    // Validation Helpers
+    function isValidGlobalDictItem(data) {
+      return data.keys().hasAll(['word', 'meaning', 'difficulty', 'discovererId', 'discovererName', 'createdAt'])
+        && data.word is string
+        && data.meaning is string
+        && (!('examples' in data) || data.examples is list)
+        && (!('definitions' in data) || data.definitions is map)
+        && data.difficulty is number
+        && data.discovererId is string
+        && data.discovererName is string
+        && data.createdAt is number;
+    }
+    function isValidUser(data) {
+      return data.keys().hasAll(['username', 'totalUnknownScore', 'addedWordsCount', 'updatedAt']) 
+        && data.username is string 
+        && (!('photoURL' in data) || data.photoURL is string)
+        && (!('email' in data) || data.email is string)
+        && data.totalUnknownScore is number
+        && data.addedWordsCount is number
+        && data.updatedAt is number;
+    }
+
+    function isValidWord(data) {
+      return data.keys().hasAll(['word', 'meaning', 'difficulty', 'mastered', 'createdAt', 'updatedAt', 'id'])
+        && data.id is string 
+        && data.word is string 
+        && data.meaning is string 
+        && data.difficulty is number 
+        && data.mastered is bool
+        && (!('examples' in data) || data.examples is list)
+        && (!('definitions' in data) || data.definitions is map)
+        && data.createdAt is number
+        && data.updatedAt is number;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['userId', 'username', 'type', 'createdAt'])
+        && data.userId is string
+        && data.username is string
+        && data.type is string
+        && (!('word' in data) || data.word is string)
+        && (!('difficulty' in data) || data.difficulty is number)
+        && (!('message' in data) || data.message is string)
+        && data.createdAt is number;
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['id', 'title', 'ownerId', 'ownerName', 'words', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.id is string
+        && data.title is string
+        && data.ownerId is string
+        && data.ownerName is string
+        && data.words is list
+        && data.isPublic is bool
+        && data.createdAt is number
+        && data.updatedAt is number;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['type', 'userId', 'username', 'timestamp'])
+        && data.type in ['activity', 'message']
+        && data.userId is string
+        && data.username is string
+        && (!('photoURL' in data) || data.photoURL is string)
+        && (!('text' in data) || data.text is string)
+        && (!('word' in data) || data.word is string)
+        && data.timestamp is number;
+    }
+
+
+    function isValidFollow(data) {
+      return data.keys().hasAll(['followerId', 'followingId', 'createdAt'])
+        && data.followerId is string
+        && data.followingId is string
+        && data.createdAt is number;
+    }
+    function isValidConversation(data) {
+      return data.keys().hasAll(['participants', 'updatedAt'])
+        && data.participants is list
+        && data.participants.size() == 2
+        && data.participants[0] is string
+        && (!('typing' in data) || data.typing is map)
+        && data.updatedAt is number;
+    }
+    function isValidDMMessage(data) {
+      return data.keys().hasAll(['senderId', 'createdAt'])
+        && data.senderId is string
+        && (!('text' in data) || data.text is string)
+        && (!('imageUrl' in data) || data.imageUrl is string)
+        && (!('read' in data) || data.read is bool)
+        && data.createdAt is number;
+    }
+    function isValidNotification(data) {
+      return data.keys().hasAll(['userId', 'type', 'fromUserId', 'read', 'createdAt'])
+        && data.userId is string
+        && data.type in ['follow', 'message']
+        && data.fromUserId is string
+        && data.read is bool
+        && data.createdAt is number;
+    }
+
+
+    match /globalDictionary/{wordId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() 
+        && request.auth.uid == incoming().discovererId
+        && wordId is string && wordId.size() <= 128 // replaced isValidId to allow spaces
+        && isValidGlobalDictItem(incoming());
+      allow update: if false;
+    }
+
+    // users
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      
+      allow create: if true;
+        
+      allow update: if true
+        && isValidId(userId)
+        && isValidUser(incoming());
+    }
+
+    // words - subcollection of users
+    match /users/{userId}/words/{wordId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && wordId is string && wordId.size() <= 128;
+      allow list: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && wordId is string && wordId.size() <= 128
+        && isValidWord(incoming());
+        
+      allow update: if true
+        && isValidId(userId)
+        && wordId is string && wordId.size() <= 128
+        && isValidWord(incoming());
+        
+      allow delete: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && wordId is string && wordId.size() <= 128;
+    }
+    
+    // activities
+    match /activities/{activityId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn()
+        && request.auth.uid == incoming().userId
+        && isValidActivity(incoming());
+    }
+    
+    // playlists
+    match /playlists/{playlistId} {
+      allow get: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      
+      allow create: if isSignedIn()
+        && request.auth.uid == incoming().ownerId
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming());
+        
+      allow update: if isSignedIn()
+        && request.auth.uid == existing().ownerId
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming());
+        
+      allow delete: if isSignedIn()
+        && request.auth.uid == existing().ownerId
+        && isValidId(playlistId);
+    }
+    // messages
+    match /messages/{messageId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn()
+        && request.auth.uid == incoming().userId
+        && isValidId(messageId)
+        && isValidMessage(incoming());
+      allow update: if false; // immutable
+      allow delete: if isSignedIn() && request.auth.uid == existing().userId;
+    }
+
+    match /follows/{followId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.auth.uid == incoming().followerId
+        && isValidFollow(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && request.auth.uid == existing().followerId;
+    }
+
+    match /conversations/{conversationId} {
+      allow get, list: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn()
+        && request.auth.uid in incoming().participants
+        && isValidConversation(incoming());
+      allow update: if isSignedIn()
+        && request.auth.uid in existing().participants
+        && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt', 'participants']) 
+            || incoming().diff(existing()).affectedKeys().hasOnly(['typing'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt', 'participants', 'typing'])
+           );
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && conversationId.matches('.*' + request.auth.uid + '.*');
+        allow create: if isSignedIn()
+          && request.auth.uid == incoming().senderId
+          && conversationId.matches('.*' + request.auth.uid + '.*')
+          && isValidDMMessage(incoming());
+        allow update: if isSignedIn()
+          && request.auth.uid != existing().senderId
+          && conversationId.matches('.*' + request.auth.uid + '.*')
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+          && incoming().read is bool;
+      }
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow create: if isSignedIn()
+        && isValidNotification(incoming());
+      allow update: if isSignedIn()
+        && request.auth.uid == existing().userId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read is bool;
+      allow delete: if isSignedIn() && request.auth.uid == existing().userId;
+    }
+
+  }
+}

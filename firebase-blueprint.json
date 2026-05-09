@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and leaderboard stats",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "photoURL": {
+          "type": "string"
+        },
+        "totalUnknownScore": {
+          "type": "number"
+        },
+        "addedWordsCount": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        },
+        "email": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "username",
+        "totalUnknownScore",
+        "addedWordsCount",
+        "updatedAt"
+      ]
+    },
+    "Word": {
+      "title": "Word",
+      "description": "A vocabulary word entry",
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string"
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array"
+        },
+        "definitions": {
+          "type": "object",
+          "properties": {
+            "cambridge": {
+              "type": "string"
+            },
+            "oxford": {
+              "type": "string"
+            },
+            "merriamWebster": {
+              "type": "string"
+            }
+          }
+        },
+        "difficulty": {
+          "type": "number"
+        },
+        "mastered": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "word",
+        "meaning",
+        "difficulty",
+        "mastered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "A sharable collection of words",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string"
+        },
+        "ownerName": {
+          "type": "string"
+        },
+        "words": {
+          "type": "array"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "title",
+        "ownerId",
+        "ownerName",
+        "words",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FeedItem": {
+      "title": "FeedItem",
+      "description": "Feed item or chat message",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        },
+        "photoURL": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "word": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "userId",
+        "username",
+        "timestamp"
+      ]
+    },
+    "Follow": {
+      "title": "Follow",
+      "description": "Follow relationship",
+      "type": "object",
+      "properties": {
+        "followerId": {
+          "type": "string"
+        },
+        "followingId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "followerId",
+        "followingId",
+        "createdAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "DM Conversation",
+      "type": "object",
+      "properties": {
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "participants",
+        "updatedAt"
+      ]
+    },
+    "DMMessage": {
+      "title": "DMMessage",
+      "description": "DM Message",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "senderId",
+        "text",
+        "createdAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "User notification",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "fromUserId": {
+          "type": "string"
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "fromUserId",
+        "read",
+        "createdAt"
+      ]
+    },
+    "GlobalDictItem": {
+      "title": "GlobalDictItem",
+      "description": "Global dictionary cache for words",
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string"
+        },
+        "meaning": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array"
+        },
+        "definitions": {
+          "type": "object"
+        },
+        "difficulty": {
+          "type": "number"
+        },
+        "discovererId": {
+          "type": "string"
+        },
+        "discovererName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "word",
+        "meaning",
+        "difficulty",
+        "discovererId",
+        "discovererName",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/FeedItem"
+      },
+      "description": "Global activity feed"
+    },
+    "messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/FeedItem"
+      },
+      "description": "Global activity feed and chat"
+    },
+    "users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Stores user leaderboard stats"
+    },
+    "users/{userId}/words/{wordId}": {
+      "schema": {
+        "$ref": "#/entities/Word"
+      },
+      "description": "User vocab notebook entries"
+    },
+    "playlists/{playlistId}": {
+      "schema": {
+        "$ref": "#/entities/Playlist"
+      },
+      "description": "Public shared playlists of words"
+    },
+    "follows/{followId}": {
+      "schema": {
+        "$ref": "#/entities/Follow"
+      },
+      "description": "User follow relationships"
+    },
+    "conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
+      },
+      "description": "DM conversations"
+    },
+    "conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/DMMessage"
+      },
+      "description": "DM messages"
+    },
+    "notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/Notification"
+      },
+      "description": "User notifications"
+    },
+    "globalDictionary/{wordId}": {
+      "schema": {
+        "$ref": "#/entities/GlobalDictItem"
+      },
+      "description": "Global dictionary to reuse AI translations"
+    }
+  }
+}
